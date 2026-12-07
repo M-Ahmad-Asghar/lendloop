@@ -1,0 +1,44 @@
+{
+  "name": "lendloop",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint --max-warnings=0",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p convex",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "convex": "convex dev",
+    "seed": "convex run seed:run"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^7.12.2",
+    "@convex-dev/rate-limiter": "^0.4.3",
+    "@internationalized/date": "^3.12.4",
+    "convex": "^1.51.1",
+    "convex-helpers": "^0.1.138",
+    "lucide-react": "^1.88.0",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-aria-components": "^1.23.0",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@convex-dev/eslint-plugin": "^6.0.0",
+    "@edge-runtime/vm": "^5.0.0",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "convex-test": "^0.0.76",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "prettier": "^3.10.2",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

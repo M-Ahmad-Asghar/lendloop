@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+/*
+ * LendLoop "Workshop Warm" design tokens.
+ * Components use ONLY these role-named tokens (rule 1): Tailwind's default
+ * palette is switched off below, so a stray `bg-blue-500` simply doesn't exist.
+ */
+:root {
+  --paper: #fffdf7;
+  --card: #ffffff;
+  --sunk: #f6f2e8; /* sidebar, panels */
+  --ink: #171717;
+  --ink-2: #4a4843; /* secondary text: 9.4:1 on paper */
+  --ink-3: #6b6860; /* tertiary text: 5.4:1 on paper */
+  --line: #171717;
+  --line-soft: #e4ded1;
+  --accent: #ffd400; /* hi-vis yellow: actions + selection only */
+  --accent-soft: #fff4b8;
+  --focus: #1d4ed8;
+  --danger: #b42318;
+  --danger-soft: #fee4e2;
+
+  --status-requested-bg: #fff1c2;
+  --status-requested-fg: #5b3a00;
+  --status-approved-bg: #dcfce7;
+  --status-approved-fg: #14532d;
+  --status-current-bg: #dbeafe;
+  --status-current-fg: #1e3a8a;
+  --status-declined-bg: #fee2e2;
+  --status-declined-fg: #7f1d1d;
+  --status-overdue-bg: #fee2e2;
+  --status-overdue-fg: #7f1d1d;
+  --status-cancelled-bg: #e9e7e2;
+  --status-cancelled-fg: #3f3d38;
+  --status-returned-bg: #cffafe;
+  --status-returned-fg: #164e63;
+
+  --cat-power_tools: #dcebff;
+  --cat-hand_tools: #e9e7e2;
+  --cat-garden: #dcfce7;
+  --cat-kitchen: #fce7f3;
+  --cat-camping: #fcebdd;
+  --cat-cleaning: #ede9fe;
+  --cat-other: #f5efd9;
+
+  /* illustration fills (shared by every tool drawing) */
+  --ill-teal: #2bb3a3;
+  --ill-orange: #f28c28;
+  --ill-red: #e5484d;
+  --ill-green: #3fa34d;
+  --ill-yellow: #ffd400;
+  --ill-grey: #c9c4b8;
+  --ill-wood: #c98a4b;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-sunk: var(--sunk);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-focus: var(--focus);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-transparent: transparent;
+  --color-white: #ffffff;
+
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+
+  --radius-*: initial;
+  --radius-chip: 4px;
+  --radius-control: 8px;
+  --radius-panel: 10px;
+  --radius-full: 9999px;
+
+  --shadow-*: initial;
+  --shadow-press: 3px 3px 0 0 var(--ink);
+  --shadow-press-sm: 2px 2px 0 0 var(--ink);
+}
+
+html {
+  scroll-padding-top: 5rem; /* sticky bars never hide focused elements (WCAG 2.4.11) */
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01";
+}
+
+/* Tailwind v4 resets buttons to the default arrow cursor. Interactive things get a
+   pointer; disabled ones say "not allowed"; busy regions say "progress". */
+:where(button, [role="button"], [role="tab"], [role="switch"], [role="option"], summary, select, label:has(> input:not(:disabled)), input[type="checkbox"], input[type="radio"]):not(:disabled, [aria-disabled="true"]) {
+  cursor: pointer;
+}
+:where(button, input, select, textarea, [role="button"], [role="tab"]):is(:disabled, [aria-disabled="true"], [data-disabled]) {
+  cursor: not-allowed;
+}
+:where([aria-busy="true"]) {
+  cursor: progress;
+}
+
+:where(a, button, input, textarea, select, [tabindex], [role="button"], [role="gridcell"]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Text fields: ONE focus indicator. The field's own border turns focus-blue and
+   thickens by 1px (inset shadow), instead of an outline floating 2px outside a
+   border that also changes colour, which read as two outlines. Still ≥3:1. */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):focus,
+:where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):focus-visible {
+  outline: none;
+  border-color: var(--focus) !important;
+  box-shadow: inset 0 0 0 1px var(--focus) !important;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+/* hatched pattern for booked days */
+.hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--ink) 0 1.5px,
+    transparent 1.5px 5px
+  );
+}
+/* lighter hatch for calendar days, so the date number stays readable on top */
+.hatch-soft {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklab, var(--ink) 22%, transparent) 0 1.5px,
+    transparent 1.5px 6px
+  );
+}
+
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--sunk) 25%, var(--line-soft) 50%, var(--sunk) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* ---------- Hero stack (landing page, see HeroStack.tsx) ---------- */
+/* Each card rises to the front in turn: 9 s loop, offset 3 s per card. */
+.hero-card {
+  rotate: var(--r);
+  z-index: var(--z);
+  animation: hero-cycle 9s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  animation-delay: calc(var(--i) * 3s + 1.2s);
+}
+.hero-card-deal {
+  animation: hero-deal 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 110ms + 120ms);
+}
+.hero-stamp {
+  opacity: 0;
+  scale: 1.35;
+  rotate: -10deg;
+  animation: hero-stamp 9s ease-out infinite;
+  animation-delay: calc(var(--i) * 3s + 1.2s);
+}
+@keyframes hero-deal {
+  from { opacity: 0; transform: translateY(-28px) scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hero-cycle {
+  0% { translate: 0 0; rotate: var(--r); z-index: var(--z); }
+  7%, 27% { translate: 0 -30px; rotate: 0deg; z-index: 10; }
+  31% { z-index: 10; }
+  32% { z-index: var(--z); }
+  36%, 100% { translate: 0 0; rotate: var(--r); z-index: var(--z); }
+}
+@keyframes hero-stamp {
+  0%, 6% { opacity: 0; scale: 1.35; }
+  10%, 25% { opacity: 1; scale: 1; }
+  29%, 100% { opacity: 0; scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .skeleton { animation: none; }
+  .hero-card, .hero-card-deal, .hero-stamp { animation: none !important; }
+}

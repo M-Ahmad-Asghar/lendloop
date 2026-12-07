@@ -1,0 +1,119 @@
+{
+  "name": "LendLoop \u00b7 Error handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "8a70a276-a534-5ab6-87a7-e8e38492c6d7",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Config: env vars on self-hosted (docker-compose), Variables ($vars) on n8n Cloud.\nfunction cfg(name) {\n  let v;\n  try { v = $env[name]; } catch (e) { /* env access blocked */ }\n  if (!v) { try { v = $vars[name]; } catch (e) { /* no variables */ } }\n  return v;\n}\n// Shared signing helper (same canonical string as convex/lib/hmac.ts):\n//   X-LendLoop-Signature: v1=<hex HMAC-SHA256(secret, \"v1.{eventId}.{eventType}.{timestamp}.{rawBody}\")>\nconst crypto = require('crypto');\nfunction signedHeaders(secret, eventType, rawBody) {\n  const eventId = crypto.randomUUID();\n  const timestamp = String(Math.floor(Date.now() / 1000));\n  const canonical = `v1.${eventId}.${eventType}.${timestamp}.${rawBody}`;\n  const signature = 'v1=' + crypto.createHmac('sha256', secret).update(canonical).digest('hex');\n  return {\n    'Content-Type': 'application/json',\n    'X-LendLoop-Event-Id': eventId,\n    'X-LendLoop-Event-Type': eventType,\n    'X-LendLoop-Timestamp': timestamp,\n    'X-LendLoop-Signature': signature,\n  };\n}\nconst INBOUND_SECRET = cfg('LENDLOOP_INBOUND_SECRET');\nconst BASE = cfg('LENDLOOP_CONVEX_SITE_URL');\nif (!BASE) throw new Error('LENDLOOP_CONVEX_SITE_URL is not set');\nif (!INBOUND_SECRET) throw new Error('LENDLOOP_INBOUND_SECRET is not set');\n// Structured log + report to Convex so failures are visible in LendLoop's admin view.\nconst e = $input.first().json;\nconst record = {\n  workflow: e.workflow?.name ?? 'unknown',\n  executionId: String(e.execution?.id ?? ''),\n  node: e.execution?.lastNodeExecuted ?? undefined,\n  message: (e.execution?.error?.message ?? 'Unknown error').slice(0, 500),\n};\nconsole.error(JSON.stringify({ lendloop: 'workflow_error', ...record }));\nconst rawBody = JSON.stringify(record);\nreturn [{ json: { url: BASE + '/n8n/workflow-errors', alertUrl: cfg('LENDLOOP_ALERT_WEBHOOK_URL') || null, rawBody, headers: signedHeaders(INBOUND_SECRET, 'workflow.error', rawBody), record } }];\n"
+      },
+      "id": "4f0aced7-22f7-5800-8740-8140aeb5f912",
+      "name": "Format + log + sign",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={{ JSON.stringify($json.headers) }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.rawBody }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "ff95ef57-755a-56e0-b9f9-47b4590f283f",
+      "name": "Report to Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Format + log + sign').item.json.alertUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: `LendLoop workflow failed: ${$('Format + log + sign').item.json.record.workflow} - ${$('Format + log + sign').item.json.record.message}` }) }}",
+        "options": {}
+      },
+      "id": "8a392e30-604f-5e9a-94fc-a945555ae206",
+      "name": "Alert (optional Discord)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        300
+      ],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format + log + sign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format + log + sign": {
+      "main": [
+        [
+          {
+            "node": "Report to Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report to Convex": {
+      "main": [
+        [
+          {
+            "node": "Alert (optional Discord)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}

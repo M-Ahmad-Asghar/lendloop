@@ -1,0 +1,26 @@
+# Local n8n for LendLoop. Usage:  cp n8n/.env.example n8n/.env  &&  docker compose -f n8n/docker-compose.yml up -d
+services:
+  n8n:
+    # Pin N8N_VERSION in n8n/.env to the version you tested; "latest" is only the fallback.
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    env_file: .env
+    environment:
+      - GENERIC_TIMEZONE=UTC
+      - TZ=UTC
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY in n8n/.env}
+      - N8N_SECURE_COOKIE=false            # local http only; remove behind HTTPS
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678/}
+      # The Code nodes need Node's crypto module (HMAC) and read LENDLOOP_* config from env.
+      - NODE_FUNCTION_ALLOW_BUILTIN=crypto
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_RUNNERS_ENABLED=true
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=168        # keep 7 days of execution logs
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./workflows:/workflows:ro          # for `n8n import:workflow --separate --input=/workflows`
+volumes:
+  n8n_data:
