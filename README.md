@@ -4,7 +4,11 @@
 
 Built with Next.js 16 (App Router) · Clerk · Convex · n8n · TypeScript.
 
-> **Live demo:** _added after deploy_ · **Demo accounts:** _added after deploy_ (synthetic, non-privileged; the demo admin only sees demo data)
+> **Live demo:** https://lendloop-bice.vercel.app · sign up with any email (Clerk development instance, so a verification code is sent). The board is pre-filled with synthetic neighbours and tools, so you can request a loan straight away. New accounts are ordinary users; admin is granted only through the `ADMIN_EMAILS` allowlist.
+>
+> **Stack in production:** Vercel (Next.js) · Convex cloud (`expert-malamute-435`, US East) · Clerk · n8n Cloud (all three workflows published; secrets live in n8n *Variables*, not in the workflow JSON).
+>
+> **Network note:** Convex cloud is served through Cloudflare with Encrypted Client Hello (ECH). Some networks block ECH (we hit this on Pakistani ISPs): the page loads but data never arrives. Any other network, or a VPN, works.
 
 ---
 
