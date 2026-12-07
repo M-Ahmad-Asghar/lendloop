@@ -7,7 +7,7 @@ import { ChipCheck, chipClass } from "./Chip";
 const control =
   "w-full rounded-control border-2 bg-card px-3 text-[15px] text-ink placeholder:text-ink-3 transition-colors";
 
-/** Persistent label + hint + error wired with aria-describedby (rule 20). */
+/** Persistent label + hint + error wired with aria-describedby. */
 export function Field({
   label,
   hint,

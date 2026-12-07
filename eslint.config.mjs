@@ -6,7 +6,7 @@ import convexPlugin from "@convex-dev/eslint-plugin";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Convex rules: explicit table names, no api.* calls from inside convex/, etc. (rule 27)
+  // Convex rules: explicit table names, no api.* calls from inside convex/, etc.
   ...convexPlugin.configs.recommended,
   {
     // Type-aware linting for backend + tests (enables precise Convex rules and floating-promise checks).

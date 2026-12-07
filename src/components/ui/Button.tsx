@@ -37,7 +37,7 @@ type ButtonProps = ComponentProps<"button"> & {
   icon?: ReactNode;
 };
 
-/** Disables itself while pending and swaps in an explicit pending label (rule 12). */
+/** Disables itself while pending and swaps in an explicit pending label. */
 export function Button({
   variant = "primary",
   size = "md",

@@ -2,7 +2,7 @@
 
 /*
  * LendLoop "Workshop Warm" design tokens.
- * Components use ONLY these role-named tokens (rule 1): Tailwind's default
+ * Components use ONLY these role-named tokens: Tailwind's default
  * palette is switched off below, so a stray `bg-blue-500` simply doesn't exist.
  */
 :root {

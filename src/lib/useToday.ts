@@ -19,7 +19,7 @@ function subscribe(onChange: () => void) {
  * Today's date in UTC ("YYYY-MM-DD"), updated at UTC midnight.
  * Date-dependent Convex queries take it as an argument, so a page left open
  * overnight re-runs them and "upcoming" becomes "current", "current" becomes
- * "overdue", and yesterday stops being pickable (rule 45, ADR 0005).
+ * "overdue", and yesterday stops being pickable (ADR 0005).
  * Undefined while prerendering: the server then falls back to its own clock.
  */
 export function useToday(): string | undefined {

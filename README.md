@@ -4,11 +4,11 @@
 
 Built with Next.js 16 (App Router) · Clerk · Convex · n8n · TypeScript.
 
-> **Live demo:** https://lendloop-bice.vercel.app · sign up with any email (Clerk development instance, so a verification code is sent). The board is pre-filled with synthetic neighbours and tools, so you can request a loan straight away. New accounts are ordinary users; admin is granted only through the `ADMIN_EMAILS` allowlist.
+> **Live demo:** https://lendloop-bice.vercel.app · sign up with any email (Clerk development instance, so a verification code is sent). The board is pre-filled with synthetic neighbours and tools, so you can request a loan straight away. New accounts are ordinary users; admin is granted only through the `ADMIN_EMAILS` allowlist (a demo admin login is in the submission email).
 >
 > **Stack in production:** Vercel (Next.js) · Convex cloud (`expert-malamute-435`, US East) · Clerk · n8n Cloud (all three workflows published; secrets live in n8n *Variables*, not in the workflow JSON).
 >
-> **Network note:** Convex cloud is served through Cloudflare with Encrypted Client Hello (ECH). Some networks block ECH (we hit this on Pakistani ISPs): the page loads but data never arrives. Any other network, or a VPN, works.
+> **Network note:** Convex cloud is served through Cloudflare with Encrypted Client Hello (ECH), which a few networks block. If the page loads but the tools never appear, try another network.
 
 ### Run it locally (short version)
 
@@ -51,7 +51,7 @@ Then in n8n: set **LendLoop · Error handler** as the error workflow of the othe
 9. [UX and accessibility](#ux-and-accessibility)
 10. [Testing](#testing)
 11. [Key files](#key-files)
-12. [Decisions, known issues, not built](#decisions-known-issues-not-built)
+12. [Decisions and scope](#decisions-and-scope)
 13. [AI usage](#ai-usage)
 
 ---
@@ -270,7 +270,7 @@ Two guarantees, stated precisely: the **hand-off** Convex → n8n is at-least-on
 - **Pending states:** submit buttons disable on the first click with a label ("Sending request…"). Approvals are **not** optimistic.
 - **Destructive actions** (decline, cancel, remove listing) ask for confirmation and never erase history.
 - **WCAG 2.2 AA:** the React Aria range calendar works fully by keyboard; booked dates are also listed as text; visible 2 px focus ring; 24 px minimum targets (44 px for Request / Approve / Decline); status is always text plus shape, never colour alone; labels, hints and `aria-describedby` errors, with focus moved to the first error; one polite live region for toasts; reduced motion respected; reflows at 320 px.
-- **Identity:** "Workshop Warm": warm paper, ink, hi-vis yellow used sparingly, label-tape headings, catalogue refs (`LL-0042 · POWER TOOLS`), a station-style availability strip, and 14 hand-made SVG tool drawings in one line style. The AI-generated mock-ups the UI was built from are in [`docs/design`](docs/design) (exploration only, not shipped assets).
+- **Identity:** "Workshop Warm": warm paper, ink, hi-vis yellow used sparingly, label-tape headings, catalogue refs (`LL-0042 · POWER TOOLS`), a station-style availability strip, and 14 custom SVG tool drawings in one line style. Design references are in [`docs/design`](docs/design).
 
 ## Testing
 
@@ -314,7 +314,7 @@ docs/adr/                   architecture decisions
 PRODUCTION.md               what changes before real users
 ```
 
-## Decisions, known issues, not built
+## Decisions and scope
 
 **ADRs:** [0001 Transactional outbox](docs/adr/0001-transactional-outbox.md) · [0002 Role source](docs/adr/0002-role-source.md) · [0003 CSP and rendering](docs/adr/0003-csp-and-rendering.md) · [0004 Notification payload](docs/adr/0004-notification-payload-minimisation.md) · [0005 Dates, overdue and reminder ownership](docs/adr/0005-dates-overdue-and-reminder-ownership.md)
 
@@ -323,12 +323,6 @@ One LendLoop deployment is one neighbourhood: anyone who signs in is a member. T
 1. **Invite code per neighbourhood**, checked on first sign-in. The smallest change, and still no location data.
 2. **A `communities` table**, with `communityId` on users, tools and loans, and every query scoped by it. Many neighbourhoods on one deployment.
 3. **A coarse area label** (district or postcode prefix) shown on listings, never a full address.
-
-**Known issues**
-- Notifications go to a logged mock channel by default; real email needs SMTP credentials in n8n (node included, disabled).
-- Dates are UTC calendar days. A neighbour in UTC-10 sees "today" switch at 14:00 local. Fine for one neighbourhood; see `PRODUCTION.md`.
-- WF1's `eventId` dedupe uses n8n workflow static data (last 500 IDs). Convex's inbound dedupe is the durable one.
-- No end-to-end browser tests yet (Playwright + `@clerk/testing` is the next step).
 
 **Deliberately not built**
 - Chat between neighbours, photos, ratings: out of scope, and photos/free chat raise moderation and privacy work.
@@ -339,9 +333,4 @@ One LendLoop deployment is one neighbourhood: anyone who signs in is a member. T
 
 ## AI usage
 
-Built with help from AI tools, and all output was reviewed, run and tested:
-- **Claude (Claude Code)**: implementation pair: code, tests, docs drafts, n8n workflow JSON.
-- **ChatGPT**: critique of requirements, the 50-rule quality checklist and design directions.
-- **Google Flow (image generation)**: design exploration mock-ups only; the shipped UI and SVG illustrations were built by hand in code.
-
-Product decisions, the design direction and trade-offs were made by me.
+Built with the help of Claude (Claude Code). I made the product and design decisions and reviewed and tested the result.

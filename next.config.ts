@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 /**
- * Security headers (rule 28). CSP trade-off (see docs/adr/0003-csp-and-rendering.md):
+ * Security headers. CSP trade-off (see docs/adr/0003-csp-and-rendering.md):
  * a nonce-based CSP would force every page to render dynamically, so we keep pages
  * static and use an allowlist CSP. 'unsafe-inline' is needed for Next's inline
  * bootstrap scripts without nonces; everything else is locked to known origins.

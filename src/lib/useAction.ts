@@ -5,7 +5,7 @@ import { toFriendlyError } from "./errors";
 
 /**
  * Wraps a Convex mutation call: pending flag, success toast AFTER the server
- * confirms (never before, rule 14), friendly error toast + returned error for inline display.
+ * confirms (never before), friendly error toast + returned error for inline display.
  */
 export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>, opts: { success?: string | ((r: R) => string) } = {}) {
   const toast = useToast();

@@ -3,7 +3,7 @@ import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 import type { ReactNode } from "react";
 import { Button } from "./Button";
 
-/** Accessible confirm for destructive actions (rule 13): focus trapped, Esc closes, focus restored. */
+/** Accessible confirm for destructive actions: focus trapped, Esc closes, focus restored. */
 export function ConfirmDialog({
   open,
   onOpenChange,

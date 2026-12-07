@@ -21,7 +21,7 @@ const STATUS: Record<LoanState, { label: string; Icon: typeof Check; token: stri
   returned: { label: "Returned", Icon: RotateCcw, token: "returned" },
 };
 
-/** Status is always text + icon, never colour alone (rule 18). */
+/** Status is always text + icon, never colour alone. */
 export function StatusPill({ state, detail, className }: { state: LoanState; detail?: string; className?: string }) {
   const s = STATUS[state];
   return (

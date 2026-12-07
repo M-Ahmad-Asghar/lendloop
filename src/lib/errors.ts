@@ -5,7 +5,7 @@ import { rangeLabel, shortDate } from "./dates";
 export type FriendlyError = { code: ErrorCode | "UNKNOWN"; message: string; field?: string };
 
 /**
- * Turns any thrown error into copy a person can act on (rule 10): what happened,
+ * Turns any thrown error into copy a person can act on: what happened,
  * then what to do next. Unknown errors get a safe generic message (no internals).
  */
 export function toFriendlyError(err: unknown): FriendlyError {

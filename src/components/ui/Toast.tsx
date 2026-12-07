@@ -7,7 +7,7 @@ type Toast = { id: number; tone: "success" | "error"; message: string };
 const ToastContext = createContext<((tone: Toast["tone"], message: string) => void) | null>(null);
 
 /**
- * One live region, mounted once in the root layout (rule 21).
+ * One live region, mounted once in the root layout.
  * Success is polite; errors are assertive. Errors are also shown inline by forms.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {

@@ -2,7 +2,7 @@ import type { Category } from "@/lib/catalog";
 import { cn } from "@/lib/cn";
 
 /**
- * LendLoop's own illustration set (rule 6): one stroke weight (2.5), one angle,
+ * LendLoop's own illustration set: one stroke weight (2.5), one angle,
  * flat fills from the shared illustration palette, thick ink outline.
  * Picked by tool name first, then by category, so every tool has a picture
  * without photo uploads.

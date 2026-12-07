@@ -8,8 +8,8 @@ import { addDaysIso, rangeLabel, shortDate } from "@/lib/dates";
 export type IsoRange = { start: string; end: string } | null;
 
 /**
- * Click start, click end, or use the keyboard (arrows, Enter) — no dragging required (rule 15).
- * Booked days are unavailable AND listed as text beside the calendar (rule 16).
+ * Click start, click end, or use the keyboard (arrows, Enter) — no dragging required.
+ * Booked days are unavailable AND listed as text beside the calendar.
  */
 export function DateRangeField({
   value,

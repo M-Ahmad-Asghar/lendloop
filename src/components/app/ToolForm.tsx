@@ -26,7 +26,7 @@ function validate(v: Values): Errors {
   return e;
 }
 
-/** Errors appear only after a submit attempt, and focus moves to the first one (rule 20). */
+/** Errors appear only after a submit attempt, and focus moves to the first one. */
 export function ToolForm({ initial, toolId }: { initial?: Values; toolId?: Id<"tools"> }) {
   const router = useRouter();
   const [values, setValues] = useState<Values>(initial ?? { name: "", category: undefined, condition: undefined, description: "" });
