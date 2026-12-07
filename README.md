@@ -333,4 +333,4 @@ One LendLoop deployment is one neighbourhood: anyone who signs in is a member. T
 
 ## AI usage
 
-Built with the help of Claude (Claude Code). I made the product and design decisions and reviewed and tested the result.
+Built with the help of Claude (Claude Code)
