@@ -10,6 +10,32 @@ Built with Next.js 16 (App Router) · Clerk · Convex · n8n · TypeScript.
 >
 > **Network note:** Convex cloud is served through Cloudflare with Encrypted Client Hello (ECH). Some networks block ECH (we hit this on Pakistani ISPs): the page loads but data never arrives. Any other network, or a VPN, works.
 
+### Run it locally (short version)
+
+Needs Node 22+, Docker, and a Clerk app (keys in `.env.local`, Clerk setup in [Quick start](#quick-start-fresh-clone)).
+
+```bash
+# App + database
+npm ci
+npx convex dev                                    # terminal 1: Convex, keep running
+npm run dev                                       # terminal 2: http://localhost:3000
+npx convex run seed:run '{"forEmail":"you@example.com"}'   # after you sign up: demo data
+
+# n8n (Docker)
+cp n8n/.env.example n8n/.env                      # fill secrets (openssl rand -hex 32) and
+                                                  # LENDLOOP_CONVEX_SITE_URL (cloud .convex.site URL,
+                                                  # or http://host.docker.internal:3211 for a local backend)
+docker compose -f n8n/docker-compose.yml up -d    # http://localhost:5678
+docker compose -f n8n/docker-compose.yml exec n8n n8n import:workflow --separate --input=/workflows
+npx convex env set N8N_WEBHOOK_URL http://localhost:5678/webhook/lendloop-events
+npx convex env set N8N_OUTBOUND_SECRET <LENDLOOP_OUTBOUND_SECRET from n8n/.env>
+npx convex env set N8N_INBOUND_SECRET  <LENDLOOP_INBOUND_SECRET from n8n/.env>
+
+npm run check                                     # typecheck + lint + tests
+```
+
+Then in n8n: set **LendLoop · Error handler** as the error workflow of the other two and publish all three ([details](n8n/README.md)). The app works without n8n; events wait in the outbox (Admin → Automation).
+
 ---
 
 ## Contents
