@@ -155,7 +155,7 @@ export const removeTool = adminMutation({
     if (!tool || tool.status !== "active") throw appError("NOT_FOUND", "Tool not found.");
     const clean = cleanText(reason);
     if (clean.length < LIMITS.removeReason.min || clean.length > LIMITS.removeReason.max) {
-      throw appError("INVALID_INPUT", "Please give a short reason (3–200 characters).", { field: "reason" });
+      throw appError("INVALID_INPUT", `Please give a short reason (${LIMITS.removeReason.min}–${LIMITS.removeReason.max} characters).`, { field: "reason" });
     }
     const result = await removeToolAndCancelRequests(ctx, tool, { id: ctx.user._id, reason: clean });
     console.log(JSON.stringify({ audit: "tool_removed_by_admin", by: ctx.user._id, toolId, reason: clean }));

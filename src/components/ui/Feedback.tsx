@@ -8,7 +8,7 @@ export function Skeleton({ className }: { className?: string }) {
 /** Announces loading to screen readers once, while sighted users see skeletons. */
 export function LoadingRegion({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="status" aria-live="polite" aria-busy="true">
+    <div role="status" aria-live="polite">
       <span className="sr-only">{label}</span>
       {children}
     </div>

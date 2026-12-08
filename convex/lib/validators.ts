@@ -66,6 +66,8 @@ export const LIMITS = {
   removeReason: { min: 3, max: 200 },
   maxLoanDays: 14,
   maxAdvanceDays: 90,
+  /** Convex -> n8n delivery attempts before an event is marked failed. */
+  deliveryAttempts: 5,
 } as const;
 
 /** Optional UTC "YYYY-MM-DD" from the client; see resolveToday in ./dates. */

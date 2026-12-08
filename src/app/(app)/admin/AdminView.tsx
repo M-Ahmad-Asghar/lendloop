@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, Clock, Lock, RefreshCw } from "lucide-reac
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { LIMITS } from "@/lib/catalog";
 import { rangeLabel, timeAgo } from "@/lib/dates";
 import { useAction } from "@/lib/useAction";
 import { cn } from "@/lib/cn";
@@ -161,7 +162,7 @@ function AutomationTab() {
                     {e.status === "delivered"
                       ? `Delivered ${timeAgo(e.deliveredAt!)}${e.notifiedAt ? " · notification sent" : " · n8n hasn't confirmed sending yet"}`
                       : null}
-                    {e.status === "pending" ? `Pending · attempt ${e.attempts + 1} of 5${e.lastError ? ` · last error: ${e.lastError}` : ""}` : null}
+                    {e.status === "pending" ? `Pending · attempt ${e.attempts + 1} of ${LIMITS.deliveryAttempts}${e.lastError ? ` · last error: ${e.lastError}` : ""}` : null}
                     {e.status === "failed" ? `Failed after ${e.attempts} ${e.attempts === 1 ? "attempt" : "attempts"} · ${e.lastError ?? "unknown error"}` : null}
                   </p>
                   <p className="font-mono text-[11px] text-ink-3">{e.eventId} · {timeAgo(e.createdAt)}</p>
@@ -253,6 +254,7 @@ function ListingsTab() {
         confirmLabel="Remove listing"
         pendingLabel="Removing…"
         pending={remove.pending}
+        error={remove.error?.message}
         onConfirm={async () => {
           if (!target) return;
           const r = await remove.run({ toolId: target._id, reason });
@@ -260,7 +262,7 @@ function ListingsTab() {
         }}
       >
         <Field label="Reason (kept in the audit log)" error={remove.error?.field === "reason" ? remove.error.message : undefined}>
-          {(p) => <Input {...p} value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Not a tool, or unsafe" />}
+          {(p) => <Input {...p} value={reason} maxLength={LIMITS.removeReason.max} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Not a tool, or unsafe" />}
         </Field>
       </ConfirmDialog>
     </>

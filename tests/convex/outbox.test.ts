@@ -65,6 +65,17 @@ describe("Convex -> n8n outbox delivery", () => {
     expect(counts.failed).toBe(1);
   });
 
+  test("404 while the n8n workflow is unpublished is retried, then delivers", async () => {
+    const statuses = [404, 401, 200];
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: statuses.shift() ?? 200 })));
+    const { t } = await requestLoan();
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+    const [ev] = await events(t);
+    expect(ev.status).toBe("delivered");
+    expect(ev.attempts).toBe(3);
+  });
+
   test("n8n down: retries with backoff, gives up after 5 attempts, admin can retry", async () => {
     let down = true;
     vi.stubGlobal(

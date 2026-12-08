@@ -80,7 +80,9 @@ export const request = authedMutation({
       .query("loans")
       .withIndex("by_borrower_status", (q) => q.eq("borrowerId", ctx.user._id).eq("status", "requested"))
       .take(100);
-    const dup = mine.find((l) => l.toolId === tool._id && rangesOverlap(l, range));
+    // An unanswered request whose start date has passed can never be approved,
+    // so it doesn't block asking again.
+    const dup = mine.find((l) => l.toolId === tool._id && l.startDate >= today && rangesOverlap(l, range));
     if (dup) {
       throw appError("DUPLICATE_REQUEST", "You already asked for these dates.", {
         conflict: { startDate: dup.startDate, endDate: dup.endDate },
@@ -141,6 +143,12 @@ export const decide = authedMutation({
     if (decision === "approve") {
       if (loan.startDate < today) {
         throw appError("INVALID_RANGE", "These dates have already started. Ask for new dates instead.");
+      }
+      // A removed tool can still have a pending request (removal cancels them in
+      // batches), so check the tool itself before lending it out.
+      const tool = await ctx.db.get("tools", loan.toolId);
+      if (!tool || tool.status !== "active") {
+        throw appError("NOT_FOUND", "This tool is no longer listed.");
       }
       // Overlap check and status change in ONE serializable mutation:
       // two concurrent approvals can't both commit.
@@ -238,7 +246,13 @@ export const myRequests = authedQuery({
       .withIndex("by_borrower", (q) => q.eq("borrowerId", ctx.user._id))
       .order("desc")
       .take(100);
-    return await Promise.all(loans.map((l) => decorate(ctx, l, today)));
+    return await Promise.all(
+      loans.map(async (l) => ({
+        ...(await decorate(ctx, l, today)),
+        // Same rule as the owner's view: dates started without an answer.
+        expired: l.status === "requested" && l.startDate < today,
+      })),
+    );
   },
 });
 

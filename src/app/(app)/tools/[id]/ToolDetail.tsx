@@ -168,7 +168,7 @@ function RequestPanel({ tool }: { tool: ToolData }) {
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <div>
           <h2 className="font-display text-[22px] font-bold">Pick your dates</h2>
-          <p className="mt-1 text-[14px] text-ink-2">Click a start day, then a return day. Up to {LIMITS.maxLoanDays} days.</p>
+          <p className="mt-1 text-[14px] text-ink-2">Choose a start day, then a return day. Up to {LIMITS.maxLoanDays} days.</p>
         </div>
         {tool.myPendingRequests.length ? (
           <InlineAlert tone="info">

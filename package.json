@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run test",
+    "verify": "npm run check && npm run build",
     "convex": "convex dev",
     "seed": "convex run seed:run"
   },
@@ -40,5 +41,11 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "ws": "8.23.1",
+    "@convex-dev/eslint-plugin": {
+      "minimatch": "11.0.11"
+    }
   }
 }

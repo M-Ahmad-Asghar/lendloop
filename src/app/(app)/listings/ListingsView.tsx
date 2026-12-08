@@ -90,6 +90,7 @@ function ListingCard({ tool }: { tool: Row }) {
         confirmLabel="Remove tool"
         pendingLabel="Removing…"
         pending={remove.pending}
+        error={remove.error?.message}
         onConfirm={async () => {
           const r = await remove.run({ toolId: tool._id });
           if (r.ok) setOpen(false);

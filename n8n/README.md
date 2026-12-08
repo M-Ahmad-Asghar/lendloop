@@ -8,7 +8,7 @@ Three workflows, exported without credentials or secrets:
 | `workflows/02-daily-overdue-reminders.json` | Schedule `0 9 * * *` in **UTC** (plus a manual trigger for demos) | Signed `GET /n8n/overdue-loans` → one item per loan → reminder (mock log) → signed `POST /n8n/reminders` carrying the business key `reminder:{loanId}:{YYYY-MM-DD}:email`. Re-running the same day writes nothing new. |
 | `workflows/03-error-handler.json` | Error Trigger | Logs a structured error and posts a signed `workflow.error` to Convex, so failures show up in **Admin → Automation**. Optional Discord/Slack alert node (disabled). |
 
-Every HTTP Request node retries 3× (5 s apart) with *continue on fail* off; a retry reuses the same signed request, which is inside the 300 s window and deduped by Convex.
+Every HTTP Request node retries 3× (5 s apart). In WF1 and WF2 *continue on fail* is off, so a failure stops the run and reaches the error workflow; WF3's "Report to Convex" continues on error on purpose, so an unreachable Convex can't hide the optional alert. A retry reuses the same signed request, which is inside the 300 s window and deduped by Convex.
 
 ## Configuration
 
@@ -22,7 +22,7 @@ The Code nodes read config through `cfg(name)`: env vars on self-hosted n8n, **V
 | `LENDLOOP_CONVEX_SITE_URL` | `NEXT_PUBLIC_CONVEX_SITE_URL` | e.g. `https://happy-otter-123.convex.site` |
 | `LENDLOOP_EMAIL_FROM`, `LENDLOOP_ALERT_WEBHOOK_URL` | n/a | Optional |
 
-SMTP (if you enable the email node) goes into an n8n **Credential**, never into the workflow JSON.
+SMTP goes into an n8n **Credential**, never into the workflow JSON. The *Send email (optional)* node ships disabled and unconnected; its note says where to wire it.
 
 ## Run it
 
@@ -34,7 +34,7 @@ docker compose -f n8n/docker-compose.yml up -d
 docker compose -f n8n/docker-compose.yml exec n8n n8n import:workflow --separate --input=/workflows
 ```
 
-`N8N_ENCRYPTION_KEY` encrypts stored credentials: keep it stable and backed up, or credentials become unreadable after a restart on a new volume. The compose file sets `NODE_FUNCTION_ALLOW_BUILTIN=crypto` (needed for HMAC) and `GENERIC_TIMEZONE=UTC`.
+`N8N_ENCRYPTION_KEY` encrypts stored credentials: keep it stable and backed up, or credentials become unreadable after a restart on a new volume. The compose file mounts it as a Docker secret (`N8N_ENCRYPTION_KEY_FILE`), passes only the `LENDLOOP_*` values into the container (no `env_file`), so Code nodes that read env can't see the encryption key, binds port 5678 to `127.0.0.1`, and sets `NODE_FUNCTION_ALLOW_BUILTIN=crypto` (needed for HMAC) and `GENERIC_TIMEZONE=UTC`. On n8n Cloud the `LENDLOOP_*` values are Variables (`$vars`) and env access stays blocked.
 
 If Convex runs locally (`npx convex dev` with a local backend), use `LENDLOOP_CONVEX_SITE_URL=http://host.docker.internal:3211` and `N8N_WEBHOOK_URL=http://localhost:5678/webhook/lendloop-events`.
 
@@ -61,7 +61,7 @@ If Convex runs locally (`npx convex dev` with a local backend), use `LENDLOOP_CO
 3. The loan's timeline in LendLoop now shows **Notification queued → Notification sent (via log)**.
 4. Admin → Automation shows the event as *delivered*.
 5. Overdue: run `npx convex run seed:run '{"forEmail":"you@example.com"}'` (creates an overdue loan), then click *Execute workflow* on WF2. The timeline shows **Reminder sent**. Execute it again: nothing new is written (same idempotency key).
-6. **Convex → n8n failure (outbox).** Stop n8n (`docker compose -f n8n/docker-compose.yml stop n8n`) and approve another request. Admin → Automation shows the event as *pending* with its attempt count and last error, retrying at 30 s, 1, 2 and 4 min. Start n8n again within about 7 minutes and the next attempt delivers it; leave it down and it ends as *failed* after 5 attempts, with a timeline note saying an admin has been alerted.
+6. **Convex → n8n failure (outbox).** Stop n8n (`docker compose -f n8n/docker-compose.yml stop n8n`) and approve another request. Admin → Automation shows the event as *pending* with its attempt count and last error, retrying at 30 s, 1, 2 and 4 min. Start n8n again within about 7 minutes and the next attempt delivers it; leave it down and it ends as *failed* after 5 attempts, and is listed in Admin → Automation with a Retry button (the timeline tells the neighbours an admin can retry it).
 7. **n8n workflow failure (error workflow).** n8n only runs the error workflow for executions it started itself, not for *Execute workflow* clicks. To see it: at the top of WF2's *Sign request* node add `throw new Error("demo failure")`, set the schedule to `* * * * *`, publish, and wait a minute. (Use *Sign request*, which always runs: once today's reminders exist, Convex returns no overdue loans and *Send reminder* is skipped.) WF3 runs, logs the error and reports it to Convex, and it appears in Admin → Automation. Revert both changes afterwards. (Breaking `LENDLOOP_INBOUND_SECRET` instead also fails WF2, with a 401 logged in Convex, but WF3 signs with the same secret, so its report is rejected too. That is the right behaviour, just not a useful demo.)
 
 ## Rotating a secret

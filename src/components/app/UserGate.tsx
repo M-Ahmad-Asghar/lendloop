@@ -73,8 +73,14 @@ export function UserGate({ children }: { children: ReactNode }) {
           </p>
           {slow ? (
             <p className="max-w-sm text-center text-[13.5px] text-ink-2">
-              This is taking longer than usual. Reload the page; if it keeps happening, the Clerk → Convex
-              integration or <code className="font-mono">CLERK_JWT_ISSUER_DOMAIN</code> is probably not set up (see README).
+              This is taking longer than usual. Check your connection and reload the page; some networks block
+              our database, so another network may help.
+              {process.env.NODE_ENV === "development" ? (
+                <>
+                  {" "}Running it yourself? Check the Clerk → Convex integration and{" "}
+                  <code className="font-mono">CLERK_JWT_ISSUER_DOMAIN</code> (see README).
+                </>
+              ) : null}
             </p>
           ) : null}
         </div>

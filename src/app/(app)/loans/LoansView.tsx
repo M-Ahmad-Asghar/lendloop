@@ -39,13 +39,12 @@ export function LoansView() {
   return (
     <>
       <PageHeader tape="Active loans" title="Out in the neighbourhood" />
-      <div role="radiogroup" aria-label="Show loans" className="mb-6 inline-flex rounded-control border-2 border-line bg-card p-1">
+      <div role="group" aria-label="Show loans" className="mb-6 inline-flex rounded-control border-2 border-line bg-card p-1">
         {(["lending", "borrowing"] as const).map((s) => (
           <button
             key={s}
             type="button"
-            role="radio"
-            aria-checked={side === s}
+            aria-pressed={side === s}
             onClick={() => setSide(s)}
             className={cn("h-10 rounded-[6px] px-4 text-[15px] font-semibold", side === s ? "bg-accent shadow-[inset_0_0_0_2px_var(--ink)]" : "hover:bg-sunk")}
           >
@@ -134,6 +133,7 @@ function LoanRow({ row, today, side, selected, onSelect }: { row: Row; today: st
         confirmLabel="Yes, it's back"
         pendingLabel="Saving…"
         pending={action.pending}
+        error={action.error?.message}
         onConfirm={async () => {
           const r = await action.run({ loanId: row._id });
           if (r.ok) setOpen(false);

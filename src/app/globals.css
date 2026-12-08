@@ -10,7 +10,7 @@
   --card: #ffffff;
   --sunk: #f6f2e8; /* sidebar, panels */
   --ink: #171717;
-  --ink-2: #4a4843; /* secondary text: 9.4:1 on paper */
+  --ink-2: #4a4843; /* secondary text: 9.0:1 on paper */
   --ink-3: #6b6860; /* tertiary text: 5.4:1 on paper */
   --line: #171717;
   --line-soft: #e4ded1;
@@ -158,11 +158,13 @@ body {
 }
 
 /* ---------- Hero stack (landing page, see HeroStack.tsx) ---------- */
-/* Each card rises to the front in turn: 9 s loop, offset 3 s per card. */
+/* Each card rises to the front in turn: 9 s cycle, offset 3 s per card.
+   Runs twice and then rests, so nothing on the page moves for more than
+   ~20 s without a pause control (WCAG 2.2.2). */
 .hero-card {
   rotate: var(--r);
   z-index: var(--z);
-  animation: hero-cycle 9s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  animation: hero-cycle 9s cubic-bezier(0.45, 0, 0.25, 1) 2;
   animation-delay: calc(var(--i) * 3s + 1.2s);
 }
 .hero-card-deal {
@@ -173,7 +175,7 @@ body {
   opacity: 0;
   scale: 1.35;
   rotate: -10deg;
-  animation: hero-stamp 9s ease-out infinite;
+  animation: hero-stamp 9s ease-out 2;
   animation-delay: calc(var(--i) * 3s + 1.2s);
 }
 @keyframes hero-deal {

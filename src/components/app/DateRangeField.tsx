@@ -3,6 +3,7 @@ import { Button as AriaButton, CalendarCell, CalendarGrid, CalendarGridBody, Cal
 import { parseDate, type CalendarDate } from "@internationalized/date";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { LIMITS } from "@/lib/catalog";
 import { addDaysIso, rangeLabel, shortDate } from "@/lib/dates";
 
 export type IsoRange = { start: string; end: string } | null;
@@ -16,7 +17,7 @@ export function DateRangeField({
   onChange,
   booked,
   today,
-  maxAdvanceDays = 90,
+  maxAdvanceDays = LIMITS.maxAdvanceDays,
   errorId,
   invalid,
 }: {

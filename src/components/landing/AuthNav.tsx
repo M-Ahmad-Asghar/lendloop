@@ -18,7 +18,7 @@ export function HeroCta() {
   const { isLoaded, isSignedIn } = useAuth();
   return (
     <div className="flex flex-wrap gap-3 pt-2">
-      <ButtonLink href={isLoaded && isSignedIn ? "/browse" : "/sign-up"} size="lg" icon={<ArrowRight aria-hidden className="size-5" />}>
+      <ButtonLink href={isLoaded && isSignedIn ? "/browse" : "/sign-in"} size="lg" icon={<ArrowRight aria-hidden className="size-5" />}>
         {isLoaded && isSignedIn ? "Browse tools" : "Sign in to lend or borrow"}
       </ButtonLink>
       <ButtonLink href="#catalogue" size="lg" variant="secondary">See what&apos;s on the shelf</ButtonLink>

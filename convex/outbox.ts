@@ -7,8 +7,9 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { sign } from "./lib/hmac";
+import { LIMITS } from "./lib/validators";
 
-export const MAX_ATTEMPTS = 5;
+export const MAX_ATTEMPTS = LIMITS.deliveryAttempts;
 const BASE_BACKOFF_MS = 30_000; // 30s, 60s, 120s, 240s
 const FETCH_TIMEOUT_MS = 10_000;
 const STRANDED_AFTER_MS = 10 * 60_000;
@@ -17,9 +18,14 @@ export function backoffMs(attempts: number): number {
   return BASE_BACKOFF_MS * 2 ** Math.max(0, attempts - 1);
 }
 
-/** 4xx means "your request is wrong" -> don't retry, except timeout / rate limit. */
+/**
+ * Only "this payload can never be accepted" is permanent. 401/403/404 are
+ * retried: n8n answers 404 while a workflow is unpublished or restarting, and
+ * 401 during a secret rotation, and both usually clear within minutes.
+ */
+const PERMANENT_STATUSES = new Set([400, 413, 415, 422]);
 export function isPermanentFailure(status: number): boolean {
-  return status >= 400 && status < 500 && status !== 408 && status !== 429;
+  return PERMANENT_STATUSES.has(status);
 }
 
 export const getForDelivery = internalQuery({
@@ -133,8 +139,8 @@ export const recordAttempt = internalMutation({
         loanId: ev.loanId,
         type: "notification_failed",
         at: now,
-        // Raw n8n errors stay admin-only (automationEvents.lastError); neighbours see a plain note.
-        note: "an admin has been alerted",
+        // Raw n8n errors stay admin-only (Admin → Automation); neighbours see a plain note.
+        note: "listed for an admin to retry",
       });
       return;
     }

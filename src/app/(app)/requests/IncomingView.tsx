@@ -177,6 +177,7 @@ function RequestCard({ row, onTimeline }: { row: Row; onTimeline: () => void }) 
         confirmLabel="Not this time"
         pendingLabel="Sending…"
         pending={decline.pending}
+        error={decline.error?.message}
         onConfirm={async () => {
           const r = await decline.run({ loanId: row._id, decision: "decline", note: note.trim() || undefined });
           if (r.ok) setDeclineOpen(false);
@@ -196,6 +197,7 @@ function RequestCard({ row, onTimeline }: { row: Row; onTimeline: () => void }) 
         confirmLabel="Yes, it's back"
         pendingLabel="Saving…"
         pending={returned.pending}
+        error={returned.error?.message}
         onConfirm={async () => {
           const r = await returned.run({ loanId: row._id });
           if (r.ok) setReturnOpen(false);

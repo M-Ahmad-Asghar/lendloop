@@ -10,6 +10,9 @@ import { HeroStack } from "@/components/landing/HeroStack";
 export default function HomePage() {
   return (
     <div className="min-h-dvh">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold">
+        Skip to content
+      </a>
       <header className="mx-auto flex h-20 max-w-[1200px] items-center justify-between px-4 md:px-10">
         <Logo />
         <nav aria-label="Main" className="flex items-center gap-2 sm:gap-6">
@@ -40,7 +43,7 @@ export default function HomePage() {
           <div className="mx-auto max-w-[1200px] px-4 py-14 md:px-10">
             <div className="mb-6 flex flex-col gap-2">
               <p className="font-mono text-[13px] font-bold uppercase tracking-widest text-ink-2">01 · On the shelf</p>
-              <h2 id="catalogue-h" className="font-display text-[32px] font-bold tracking-tight md:text-[40px]">Available this week</h2>
+              <h2 id="catalogue-h" className="font-display text-[32px] font-bold tracking-tight md:text-[40px]">In the shed right now</h2>
               <p className="text-[15px] text-ink-2">The real catalogue, live. Sign in to see dates and send a request.</p>
             </div>
             <PublicCatalogue />

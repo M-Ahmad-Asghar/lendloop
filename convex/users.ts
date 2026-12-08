@@ -1,15 +1,7 @@
-import { env, mutation, query } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
+import { isAdminIdentity } from "./lib/admins";
 import { appError } from "./lib/errors";
 import { firstNameFrom } from "./lib/format";
-
-function adminEmails(): Set<string> {
-  return new Set(
-    (env.ADMIN_EMAILS ?? "")
-      .split(",")
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean),
-  );
-}
 
 /**
  * Called by the client right after sign-in. Creates or refreshes the user's row
@@ -33,9 +25,7 @@ export const ensure = mutation({
     }
     // Only a VERIFIED email can match the admin allowlist: otherwise anyone could
     // sign up as admin@… on an instance where verification is optional.
-    // (Clerk shortcodes may render the claim as a string, so accept "true" too.)
-    const verified = String(identity.emailVerified) === "true";
-    const role = verified && adminEmails().has(email) ? "admin" : "user";
+    const role = isAdminIdentity(identity) ? "admin" : "user";
     const firstName = firstNameFrom(identity);
 
     const existing = await ctx.db

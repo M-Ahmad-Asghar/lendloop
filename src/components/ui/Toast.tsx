@@ -7,8 +7,9 @@ type Toast = { id: number; tone: "success" | "error"; message: string };
 const ToastContext = createContext<((tone: Toast["tone"], message: string) => void) | null>(null);
 
 /**
- * One live region, mounted once in the root layout.
- * Success is polite; errors are assertive. Errors are also shown inline by forms.
+ * Two live regions, mounted once in the root layout: success is polite, errors are
+ * assertive. Errors stay until dismissed (no time limit to read them, WCAG 2.2.1)
+ * and are also shown inline by forms and dialogs.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -18,7 +19,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (tone: Toast["tone"], message: string) => {
       const id = nextId.current++;
       setToasts((t) => [...t.slice(-2), { id, tone, message }]);
-      setTimeout(() => dismiss(id), tone === "error" ? 8000 : 5000);
+      if (tone === "success") setTimeout(() => dismiss(id), 5000);
     },
     [dismiss],
   );
@@ -27,10 +28,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 px-4 md:bottom-6 md:items-end md:pr-6">
-        <div aria-live="polite" className="contents">
+        <div aria-live="polite" className="flex w-full flex-col items-center gap-2 md:items-end">
           {toasts.filter((t) => t.tone === "success").map((t) => <ToastCard key={t.id} toast={t} onClose={dismiss} />)}
         </div>
-        <div aria-live="assertive" className="contents">
+        <div aria-live="assertive" className="flex w-full flex-col items-center gap-2 md:items-end">
           {toasts.filter((t) => t.tone === "error").map((t) => <ToastCard key={t.id} toast={t} onClose={dismiss} />)}
         </div>
       </div>
@@ -41,8 +42,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 function ToastCard({ toast, onClose }: { toast: Toast; onClose: (id: number) => void }) {
   const Icon = toast.tone === "success" ? CheckCircle2 : AlertCircle;
   return (
+    // No role here: the surrounding live region announces it once.
     <div
-      role={toast.tone === "error" ? "alert" : "status"}
       className={cn(
         "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-panel border-2 border-line bg-card px-4 py-3 shadow-press-sm",
       )}
@@ -59,5 +60,5 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: (id: number) => 
 export function useToast() {
   const push = useContext(ToastContext);
   if (!push) throw new Error("useToast must be used inside ToastProvider");
-  return { success: (m: string) => push("success", m), error: (m: string) => push("error", m) };
+  return useMemo(() => ({ success: (m: string) => push("success", m), error: (m: string) => push("error", m) }), [push]);
 }

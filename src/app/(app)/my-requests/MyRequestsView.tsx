@@ -21,14 +21,17 @@ import { useStableQuery } from "@/lib/useStableQuery";
 type Row = FunctionReturnType<typeof api.loans.myRequests>[number];
 const FILTERS = [
   { id: "all", label: "All", test: () => true },
-  { id: "waiting", label: "Waiting", test: (r: Row) => r.state === "requested" },
+  { id: "waiting", label: "Waiting", test: (r: Row) => r.state === "requested" && !r.expired },
   { id: "approved", label: "Approved", test: (r: Row) => ["upcoming", "current", "overdue"].includes(r.state) },
-  { id: "past", label: "Past", test: (r: Row) => ["declined", "cancelled", "returned"].includes(r.state) },
+  { id: "past", label: "Past", test: (r: Row) => ["declined", "cancelled", "returned"].includes(r.state) || r.expired },
 ] as const;
 
 function statusLine(r: Row): string {
   switch (r.state) {
-    case "requested": return `Your request is with ${r.ownerFirstName}.`;
+    case "requested":
+      return r.expired
+        ? `These dates started before ${r.ownerFirstName} answered. You can ask for new dates.`
+        : `Your request is with ${r.ownerFirstName}.`;
     case "upcoming": return `Approved. Pick it up from ${r.ownerFirstName} on ${dayDate(r.startDate)}.`;
     case "current": return `It's with you. Back to ${r.ownerFirstName} by ${dayDate(r.endDate)}.`;
     case "overdue": return `This was due back on ${dayDate(r.endDate)}. Please return it to ${r.ownerFirstName}.`;
@@ -89,7 +92,7 @@ function RequestRow({ row, onTimeline }: { row: Row; onTimeline: () => void }) {
   const cancel = useMutation(api.loans.cancel);
   const action = useAction(cancel, { success: `Cancelled. We'll let ${row.ownerFirstName} know.` });
   const [open, setOpen] = useState(false);
-  const canCancel = row.state === "requested" || row.state === "upcoming";
+  const canCancel = (row.state === "requested" && !row.expired) || row.state === "upcoming";
   return (
     <article className="flex flex-col gap-4 rounded-panel border-2 border-line bg-card p-4 sm:flex-row sm:items-center">
       <ToolArt name={row.toolName} category={row.toolCategory} framed className="size-20 shrink-0" />
@@ -102,11 +105,11 @@ function RequestRow({ row, onTimeline }: { row: Row; onTimeline: () => void }) {
         <p className={cn("mt-1.5 text-[14.5px]", row.state === "overdue" ? "font-semibold text-danger" : "text-ink-2")}>{statusLine(row)}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
-        <StatusPill state={row.state} />
+        <StatusPill state={row.state} detail={row.expired ? "no answer" : undefined} />
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={onTimeline} icon={<History aria-hidden className="size-4" />}>Timeline</Button>
           {canCancel ? <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>Cancel request</Button> : null}
-          {row.state === "declined" ? <ButtonLink href={`/tools/${row.toolId}`} variant="secondary" size="sm">Find other dates</ButtonLink> : null}
+          {row.state === "declined" || row.expired ? <ButtonLink href={`/tools/${row.toolId}`} variant="secondary" size="sm">Find other dates</ButtonLink> : null}
         </div>
       </div>
       <ConfirmDialog
@@ -114,9 +117,10 @@ function RequestRow({ row, onTimeline }: { row: Row; onTimeline: () => void }) {
         onOpenChange={setOpen}
         title={row.state === "upcoming" ? "Cancel this approved loan?" : "Cancel your request?"}
         body={`${row.toolName}, ${rangeLabel(row.startDate, row.endDate)}. ${row.ownerFirstName} will get a notification.`}
-        confirmLabel="Cancel request"
+        confirmLabel={row.state === "upcoming" ? "Cancel loan" : "Cancel request"}
         pendingLabel="Cancelling…"
         pending={action.pending}
+        error={action.error?.message}
         onConfirm={async () => {
           const r = await action.run({ loanId: row._id });
           if (r.ok) setOpen(false);

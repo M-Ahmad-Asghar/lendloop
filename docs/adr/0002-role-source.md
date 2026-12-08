@@ -15,6 +15,6 @@ LendLoop has two roles: user and admin. Options were Clerk public metadata / org
 - **Clerk webhook (svix)**: a second sync path with ordering and idempotency concerns, for no gain at this size.
 
 ## Consequences
-- Removing an email from `ADMIN_EMAILS` removes admin on that user's next session load.
+- Removing an email from `ADMIN_EMAILS` removes admin on that user's next admin call: `adminQuery`/`adminMutation` re-check the live identity against the allowlist, not only the stored role (the stored role still drives the UI and refreshes on the next session load).
 - Admin assignment is an ops action (Convex env), not something any user can reach.
 - In production this would move to Clerk Organizations or an audited admin-management screen (see PRODUCTION.md).

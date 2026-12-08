@@ -14,7 +14,7 @@ type NavItem = { href: string; label: string; short: string; Icon: LucideIcon; b
 const NAV: NavItem[] = [
   { href: "/browse", label: "Browse", short: "Browse", Icon: LayoutGrid },
   { href: "/requests", label: "Incoming requests", short: "Requests", Icon: Inbox, badge: "needsAnswer" },
-  { href: "/my-requests", label: "My requests", short: "Asked", Icon: PackageOpen },
+  { href: "/my-requests", label: "My requests", short: "Borrowing", Icon: PackageOpen },
   { href: "/loans", label: "Active loans", short: "Loans", Icon: ArrowLeftRight },
   { href: "/listings", label: "My listings", short: "My tools", Icon: Hammer },
 ];
@@ -126,6 +126,7 @@ function MobileBars() {
                 {item.badge && counts?.needsAnswer ? (
                   <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-ink font-mono text-[10px] font-bold text-paper">
                     {counts.needsAnswer}
+                    <span className="sr-only"> need an answer</span>
                   </span>
                 ) : null}
               </span>

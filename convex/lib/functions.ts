@@ -5,12 +5,14 @@ import {
 } from "convex-helpers/server/customFunctions";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
+import { isAdminIdentity } from "./admins";
 import { appError } from "./errors";
 
 /**
  * Every client-callable function goes through one of these wrappers
- * (the only exception is `tools.publicList`, which is a plain `query`
- * with a strict `returns` validator).
+ * (the exceptions are `tools.publicList`, a plain `query` with a strict
+ * `returns` validator, and `users.ensure`/`users.me`, which act only on the
+ * caller's own row).
  *
  * Identity = the verified Clerk subject in the Convex JWT -> exactly one `users` row.
  * Role and trust come from that row, never from arguments.
@@ -26,8 +28,17 @@ export async function getCurrentUser(ctx: QueryCtx): Promise<Doc<"users">> {
   return user;
 }
 
-function requireAdmin(user: Doc<"users">) {
-  if (user.role !== "admin") throw appError("FORBIDDEN", "Admins only.");
+/**
+ * The stored role drives the UI; the live identity is re-checked here so an
+ * admin removed from ADMIN_EMAILS loses access on their next call, even if
+ * their client never refreshes the row via `users.ensure`.
+ */
+async function requireAdmin(ctx: QueryCtx): Promise<Doc<"users">> {
+  const user = await getCurrentUser(ctx);
+  const identity = await ctx.auth.getUserIdentity();
+  if (user.role !== "admin" || !identity || !isAdminIdentity(identity)) {
+    throw appError("FORBIDDEN", "Admins only.");
+  }
   return user;
 }
 
@@ -43,10 +54,10 @@ export const authedMutation = customMutation(
 
 export const adminQuery = customQuery(
   query,
-  customCtx(async (ctx) => ({ user: requireAdmin(await getCurrentUser(ctx)) })),
+  customCtx(async (ctx) => ({ user: await requireAdmin(ctx) })),
 );
 
 export const adminMutation = customMutation(
   mutation,
-  customCtx(async (ctx) => ({ user: requireAdmin(await getCurrentUser(ctx)) })),
+  customCtx(async (ctx) => ({ user: await requireAdmin(ctx) })),
 );

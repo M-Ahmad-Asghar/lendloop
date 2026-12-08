@@ -10,6 +10,16 @@ Built with Next.js 16 (App Router) · Clerk · Convex · n8n · TypeScript.
 >
 > **Network note:** Convex cloud is served through Cloudflare with Encrypted Client Hello (ECH), which a few networks block. If the page loads but the tools never appear, try another network.
 
+### Where to look, by review criterion
+
+| Criterion | Start here | Proof |
+|---|---|---|
+| Code structure | [`convex/lib/functions.ts`](convex/lib/functions.ts) (auth wrappers), [`convex/lib/loanStateMachine.ts`](convex/lib/loanStateMachine.ts) (all transitions), [Key files](#key-files) | `npm run verify` (typecheck, zero-warning lint, tests, build), also in CI |
+| Security | [Security](#security), [`convex/lib/hmac.ts`](convex/lib/hmac.ts), [`convex/http.ts`](convex/http.ts), ADRs [0002](docs/adr/0002-role-source.md), [0004](docs/adr/0004-notification-payload-minimisation.md) | [`authzMatrix.test.ts`](tests/convex/authzMatrix.test.ts) calls every public function as anonymous and non-admin; [`http.test.ts`](tests/convex/http.test.ts), [`hmac.test.ts`](tests/convex/hmac.test.ts) |
+| UX and practicality | [UX and accessibility](#ux-and-accessibility), screens in [`docs/design`](docs/design) | Live demo; loading, empty and error states on every route |
+| n8n integration | [Reliability](#reliability-convex--n8n), [`n8n/README.md`](n8n/README.md) (incl. a failure-path walkthrough), ADRs [0001](docs/adr/0001-transactional-outbox.md), [0005](docs/adr/0005-dates-overdue-and-reminder-ownership.md) | [`outbox.test.ts`](tests/convex/outbox.test.ts) (retries, give-up, recovery), Admin → Automation |
+| Documentation | This README, [`PRODUCTION.md`](PRODUCTION.md), [Known limitations](#known-limitations) | |
+
 ### Run it locally (short version)
 
 Needs Node 22+, Docker, and a Clerk app (keys in `.env.local`, Clerk setup in [Quick start](#quick-start-fresh-clone)).
@@ -27,11 +37,12 @@ cp n8n/.env.example n8n/.env                      # fill secrets (openssl rand -
                                                   # or http://host.docker.internal:3211 for a local backend)
 docker compose -f n8n/docker-compose.yml up -d    # http://localhost:5678
 docker compose -f n8n/docker-compose.yml exec n8n n8n import:workflow --separate --input=/workflows
-npx convex env set N8N_WEBHOOK_URL http://localhost:5678/webhook/lendloop-events
+npx convex env set N8N_WEBHOOK_URL http://localhost:5678/webhook/lendloop-events   # local Convex backend only;
+                                                  # a cloud deployment can't reach localhost: use a tunnel or n8n Cloud
 npx convex env set N8N_OUTBOUND_SECRET <LENDLOOP_OUTBOUND_SECRET from n8n/.env>
 npx convex env set N8N_INBOUND_SECRET  <LENDLOOP_INBOUND_SECRET from n8n/.env>
 
-npm run check                                     # typecheck + lint + tests
+npm run verify                                    # typecheck + lint + tests + build (what CI runs)
 ```
 
 Then in n8n: set **LendLoop · Error handler** as the error workflow of the other two and publish all three ([details](n8n/README.md)). The app works without n8n; events wait in the outbox (Admin → Automation).
@@ -64,7 +75,7 @@ Then in n8n: set **LendLoop · Error handler** as the error workflow of the othe
 | **Signed-in neighbour** | Browse and search tools, see a 14-day availability strip and booked dates, request a date range (max 14 days, up to 90 days ahead), cancel their own request, list / edit / remove their own tools. |
 | **Owner** | Answer requests (approve, or decline with an optional note), see clashes before approving, mark loans returned, see their lending and borrowing in one place. |
 | **Admin** (email allowlist) | See all loans, the automation outbox (with retry), n8n workflow errors and reminders, remove a listing with a reason, mark a neighbour as **Trusted Lender**. |
-| **n8n** | Receives a signed event for every loan change and sends the notification; every day at 09:00 UTC it fetches overdue loans and sends reminders; both write results back to Convex, signed and idempotent. |
+| **n8n** | Receives a signed event for every loan change and sends the notification (a logged mock by default; an SMTP node is included to wire in); every day at 09:00 UTC it fetches overdue loans and sends reminders; both write results back to Convex, signed and idempotent. |
 
 "Current" and "overdue" are **derived** from dates in UTC, never stored, so they can't go stale. Queries that depend on the date take today as an argument from the browser (clamped to ±1 day of the server clock), because Convex caches query results until data changes and time isn't data; an open page re-runs them at UTC midnight. A loan that's overdue keeps the tool blocked until it's marked returned.
 
@@ -113,6 +124,7 @@ npx convex run seed:run '{"forEmail":"you@example.com"}'
 
 ```bash
 npm run check             # typecheck + lint + tests
+npm run verify            # the same plus a production build (what CI runs)
 ```
 
 ## Environment variables
@@ -120,7 +132,7 @@ npm run check             # typecheck + lint + tests
 | Name | Where | Required | Purpose |
 |---|---|---|---|
 | `NEXT_PUBLIC_CONVEX_URL` | `.env.local` / Vercel | yes | Convex client URL (written by `convex dev`) |
-| `NEXT_PUBLIC_CONVEX_SITE_URL` | `.env.local` | yes | HTTP actions origin (`*.convex.site`), used by n8n |
+| `NEXT_PUBLIC_CONVEX_SITE_URL` | `.env.local` | reference | HTTP actions origin (`*.convex.site`). The app doesn't read it; copy it into n8n's `LENDLOOP_CONVEX_SITE_URL` |
 | `CONVEX_DEPLOYMENT` | `.env.local` | dev | Written by `convex dev` |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `.env.local` / Vercel | yes | Clerk, public by design |
 | `CLERK_SECRET_KEY` | `.env.local` / Vercel | yes | Clerk server key, **secret** |
@@ -173,7 +185,7 @@ flowchart LR
 
 **Why this shape:** the loan change, its timeline entry and its outbox row are written in **one Convex mutation**, so there is never a loan change without a notification event or the other way round. Delivery happens afterwards, from the outbox, with retries ([ADR 0001](docs/adr/0001-transactional-outbox.md)). n8n owns the scheduled reminders; Convex only owns the safety-net cron ([ADR 0005](docs/adr/0005-dates-overdue-and-reminder-ownership.md)).
 
-**Rendering:** pages are a static/partially prerendered shell (`cacheComponents`) with client components only where there is interaction or live data (Convex subscriptions). The public page ships no Convex auth code beyond the catalogue query.
+**Rendering:** pages are a static/partially prerendered shell (`cacheComponents`) with client components only where there is interaction or live data (Convex subscriptions). The public page's only data is the catalogue query; the Clerk and Convex providers wrap every page, but a signed-out visitor gets no user data.
 
 ## Data model
 
@@ -214,7 +226,7 @@ stateDiagram-v2
 
 **Authorization lives on the server.** Every public Convex function goes through `authedQuery` / `authedMutation` / `adminQuery` / `adminMutation` ([`convex/lib/functions.ts`](convex/lib/functions.ts)), built with convex-helpers custom functions. The only exceptions are `tools.publicList` (anonymous, field-whitelisted) and `users.ensure`/`users.me` (create or read *your own* row). The identity is the verified Clerk subject, mapped to exactly one `users` row; a missing row throws.
 
-**Roles:** `users.role` is assigned server-side from `ADMIN_EMAILS` on every `ensure`, and only for a **verified** email, so removing an email revokes admin on the next sign-in ([ADR 0002](docs/adr/0002-role-source.md)). The client never sends `ownerId`, `role`, `status` or `isTrustedLender`.
+**Roles:** `users.role` is assigned server-side from `ADMIN_EMAILS` on every `ensure`, and only for a **verified** email. Every admin call also re-checks the live identity against the allowlist, so removing an email revokes admin on the very next call, even from a client that never refreshes its row ([ADR 0002](docs/adr/0002-role-source.md)). The client never sends `ownerId`, `role`, `status` or `isTrustedLender`.
 
 ### Field visibility (data minimisation)
 
@@ -240,7 +252,7 @@ stateDiagram-v2
 | **Information disclosure** | Scraping emails from the catalogue | Field whitelist + `returns` validator; first names only between neighbours; minimal n8n payload |
 | **Denial of service** | Spamming requests or listings | `@convex-dev/rate-limiter` on `loans.request`, `tools.create`, `loans.decide`; inbound bodies capped at 10 KB |
 | **Elevation of privilege** | Member calls an admin function | `adminQuery`/`adminMutation`; role derived from the server allowlist; covered by the authz matrix test |
-| **Replay** | Re-sending a captured signed request | ±300 s timestamp window + `eventId` dedupe (`inboundEvents`) |
+| **Replay** | Re-sending a captured signed request | ±300 s timestamp window + `eventId` dedupe (`inboundEvents`) for every write. The one signed GET (overdue list) is read-only and not deduped, so a captured request could be replayed within its 300 s window |
 
 **Headers:** CSP (Convex + Clerk origins only, `frame-ancestors 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS, no `X-Powered-By` ([`next.config.ts`](next.config.ts)). The CSP allows `'unsafe-inline'` scripts instead of nonces so pages can stay statically prerendered: the trade-off is in [ADR 0003](docs/adr/0003-csp-and-rendering.md). User text is always rendered as text, never HTML.
 
@@ -250,7 +262,7 @@ stateDiagram-v2
 |---|---|
 | Lost events | Outbox row written in the same mutation as the loan change |
 | n8n slow or down | `deliver` action: 10 s timeout, retries at 30 s, 60 s, 120 s, 240 s (5 attempts), then `failed` with `lastError` |
-| Bad request | 4xx (except 408/429) is a permanent failure: no pointless retries |
+| Bad request | Only 400, 413, 415 and 422 are permanent (the payload can never be accepted). 401/403/404 are retried: n8n answers 404 while a workflow is unpublished and 401 mid secret rotation |
 | Crash / deploy mid-delivery | Cron every 5 min re-enqueues `pending` events stuck for 10+ min |
 | Duplicate delivery | n8n dedupes on `eventId`; Convex dedupes inbound on `eventId` + payload hash |
 | Duplicate reminders | Business key `reminder:{loanId}:{YYYY-MM-DD}:email`; same key + same payload → 200, different payload → **409** and flagged |
@@ -259,7 +271,7 @@ stateDiagram-v2
 
 ### What if n8n is down?
 
-Nothing breaks for users. Loans are approved, declined and returned as normal; each change leaves a `pending` outbox row. Delivery retries with backoff for about 7.5 minutes and then marks the event `failed` with the reason. The admin sees it, fixes n8n, and presses **Retry** (or the cron picks up anything stranded). Reminders simply run at the next 09:00 UTC; because they're keyed by date, nothing is sent twice.
+Nothing breaks for users. Loans are approved, declined and returned as normal; each change leaves a `pending` outbox row. Delivery retries with backoff for about 7.5 minutes and then marks the event `failed` with the reason. The admin sees it, fixes n8n, and presses **Retry** (or the cron picks up anything stranded). Reminders simply run at the next 09:00 UTC. They're keyed by loan and date, so Convex records at most one per loan per day; a same-day re-run skips loans already recorded. (If the send succeeds but the write-back fails, a same-day re-run would send again: the send is a mock today, and a two-phase "reserve, then send" is in [PRODUCTION.md](PRODUCTION.md).)
 
 Two guarantees, stated precisely: the **hand-off** Convex → n8n is at-least-once (retried until n8n answers 2xx; WF1 dedupes by `eventId`). The **send** inside n8n is best-effort: WF1 acknowledges first so Convex isn't kept waiting on email, then sends and calls back. If the send fails, WF3 logs it and the event stays "delivered, n8n hasn't confirmed sending" in Admin → Automation, so it's visible rather than silently lost.
 
@@ -269,7 +281,7 @@ Two guarantees, stated precisely: the **hand-off** Convex → n8n is at-least-on
 - **Errors in human words:** every `ConvexError` code maps to a message and a recovery action ([`src/lib/errors.ts`](src/lib/errors.ts)). A date clash appears under the calendar naming the dates ("Already lent 12–14 Dec").
 - **Pending states:** submit buttons disable on the first click with a label ("Sending request…"). Approvals are **not** optimistic.
 - **Destructive actions** (decline, cancel, remove listing) ask for confirmation and never erase history.
-- **WCAG 2.2 AA:** the React Aria range calendar works fully by keyboard; booked dates are also listed as text; visible 2 px focus ring; 24 px minimum targets (44 px for Request / Approve / Decline); status is always text plus shape, never colour alone; labels, hints and `aria-describedby` errors, with focus moved to the first error; one polite live region for toasts; reduced motion respected; reflows at 320 px.
+- **WCAG 2.2 AA:** the React Aria range calendar works fully by keyboard; booked dates are also listed as text; visible 2 px focus ring; 24 px minimum targets (44 px for Request / Approve / Decline); status is always text plus shape, never colour alone; labels, hints and `aria-describedby` errors, with focus moved to the first error; toasts in a polite (success) and an assertive (error) live region, errors staying until dismissed; failed confirmations show their error inside the dialog; the landing animation plays twice and stops; reduced motion respected; reflows at 320 px.
 - **Identity:** "Workshop Warm": warm paper, ink, hi-vis yellow used sparingly, label-tape headings, catalogue refs (`LL-0042 · POWER TOOLS`), a station-style availability strip, and 14 custom SVG tool drawings in one line style. Design references are in [`docs/design`](docs/design).
 
 ## Testing
@@ -280,16 +292,17 @@ npm test          # Vitest + convex-test (edge runtime)
 
 | Suite | Proves |
 |---|---|
-| `tests/convex/authz.test.ts` | Authorization matrix: anonymous / borrower / owner / admin × every client-callable function, including negatives (A can't approve B's request, edit B's tool, or call admin functions); `publicList` exposes exactly 4 keys |
+| `tests/convex/authzMatrix.test.ts` | Every client-callable function in `tools`, `loans` and `admin`, called anonymously (→ `UNAUTHENTICATED`) and, for admin functions, by a signed-in non-admin (→ `FORBIDDEN`); a guard test fails if a new public function isn't added to the table; strangers get `NOT_FOUND` on someone else's loan |
+| `tests/convex/authz.test.ts` | Role-specific rules: only the owner edits or decides, only the borrower cancels, no borrowing your own tool, roles only from the allowlist, intent-only arguments; `publicList` exposes exactly 4 keys |
 | `tests/convex/loans.test.ts` | Validation, every legal and illegal transition, date guards, overlap and the **concurrent approval** race, removal cancels pending requests but keeps history |
 | `tests/convex/hmac.test.ts` | Canonical string, signature, rotation, constant-time compare, stale and malformed input |
 | `tests/convex/http.test.ts` | Bad signature / stale timestamp / tampered body → 401; duplicate event → one row + 200; reminder key reuse with a different payload → 409 |
-| `tests/convex/regressions.test.ts` | Overdue loans block new bookings until returned; `today` passed as a query argument (and clamped); admin needs a verified email; malformed tool links read as not found; expired requests leave "needs answer"; neighbours never see raw automation errors |
-| `tests/convex/outbox.test.ts` | Fetch 500, 500, 200 → delivered after 3 attempts; permanent 400 → failed; retry exhaustion → failed and visible; stranded recovery |
+| `tests/convex/regressions.test.ts` | Overdue loans block new bookings until returned; `today` passed as a query argument (and clamped); admin needs a verified email and loses access as soon as it leaves the allowlist; a request left on a removed tool can't be approved; malformed tool links read as not found; expired requests leave "needs answer" for both sides and can be asked again; neighbours never see raw automation errors |
+| `tests/convex/outbox.test.ts` | Fetch 500, 500, 200 → delivered after 3 attempts; 404, 401, 200 → retried and delivered; permanent 400 → failed; retry exhaustion → failed and visible; stranded recovery |
 
 The n8n Code-node JavaScript was also run against a live local Convex backend (signed GET, signed POST, replay → duplicate, tampered → 401), and WF1's verifier was checked against signatures produced by `convex/lib/hmac.ts`.
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint (zero warnings) and tests on every push.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint (zero warnings), tests and a production build on every push (`npm run verify` locally). `npm audit` reports no known vulnerabilities; two `overrides` in `package.json` lift transitive dependencies (`ws` under `convex`, `minimatch` under the Convex ESLint plugin) to patched versions.
 
 ## Key files
 
@@ -330,6 +343,17 @@ One LendLoop deployment is one neighbourhood: anyone who signs in is a member. T
 - Payments or deposits.
 - A Clerk webhook: users are provisioned on first authenticated call, which is enough here and avoids a second sync path.
 - Workpool: a scheduled action with explicit backoff is one mechanism, easy to read and test.
+
+## Known limitations
+
+Each has its production fix in [PRODUCTION.md](PRODUCTION.md).
+
+- **Notifications are a logged mock** by default (`channel: "log"`), so the flow runs with zero setup. The SMTP node is in WF1, disabled and unconnected, with a note on where it goes.
+- **WF1 acknowledges before it sends**, so Convex isn't kept waiting on email. A send that fails after the 200 shows up as a workflow error (WF3), not as a retry from Convex.
+- **WF1's delivery dedupe** keeps the last 500 event ids in workflow static data; Convex's own dedupe is in the database.
+- **An owner can't cancel a loan they already approved**; the borrower can. Adding an owner-side cancel is one more edge in the state machine.
+- **Lists are capped, not paginated:** browse shows the newest 48 tools, the other lists their newest 100–200 rows.
+- **"Today" is UTC** for everyone, so a loan due "today" turns overdue at midnight UTC, not local midnight ([ADR 0005](docs/adr/0005-dates-overdue-and-reminder-ownership.md)).
 
 ## AI usage
 

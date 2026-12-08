@@ -34,7 +34,7 @@ export function Field({
           {label}
           {optional ? <span className="ml-1.5 font-sans text-[13px] font-normal text-ink-3">(optional)</span> : null}
         </label>
-        {counter ? <span className="font-mono text-[12px] text-ink-3" aria-live="polite">{counter}</span> : null}
+        {counter ? <span className="font-mono text-[12px] text-ink-3">{counter}</span> : null}
       </div>
       {hint ? <p id={hintId} className="text-[13.5px] text-ink-2">{hint}</p> : null}
       {children({

@@ -81,6 +81,24 @@ describe("admin role needs a verified email", () => {
     expect((await sneaky.query(api.users.me, {}))!.role).toBe("user");
     expect(await errorCode(sneaky.query(api.admin.users, {}))).toBe("FORBIDDEN");
   });
+
+  test("an admin removed from the allowlist is refused at once, without calling ensure again", async () => {
+    const { as } = await setup();
+    await as("admin").query(api.admin.users, {}); // works while on the allowlist
+    vi.stubEnv("ADMIN_EMAILS", "someone-else@test.dev");
+    expect(await errorCode(as("admin").query(api.admin.users, {}))).toBe("FORBIDDEN");
+  });
+});
+
+describe("removed tools", () => {
+  test("a pending request left on a removed tool can't be approved", async () => {
+    const { t, as } = await setup();
+    const toolId = await aliceTool(as);
+    const loanId = await as("bob").mutation(api.loans.request, { toolId, startDate: day(1), endDate: day(2) });
+    // Simulate a request that survived removal (cancellation runs in batches).
+    await t.run(async ({ db }) => { await db.patch("tools", toolId, { status: "removed" }); });
+    expect(await errorCode(as("alice").mutation(api.loans.decide, { loanId, decision: "approve" }))).toBe("NOT_FOUND");
+  });
 });
 
 describe("tool links", () => {
@@ -112,6 +130,11 @@ describe("incoming requests", () => {
     expect(incoming.needsAnswer).toHaveLength(0);
     expect(incoming.past).toHaveLength(1);
     expect((await as("alice").query(api.loans.badgeCounts, {})).needsAnswer).toBe(0);
+
+    // The borrower sees the same thing, and can ask again for those dates.
+    const [mine] = await as("bob").query(api.loans.myRequests, {});
+    expect(mine.expired).toBe(true);
+    await as("bob").mutation(api.loans.request, { toolId, startDate: day(0), endDate: day(1) });
   });
 });
 
@@ -126,7 +149,7 @@ describe("neighbours never see raw automation errors", () => {
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     const { events } = (await as("bob").query(api.loans.timeline, { loanId }))!;
     const failed = events.find((e) => e.type === "notification_failed");
-    expect(failed?.note).toBe("an admin has been alerted");
+    expect(failed?.note).toBe("listed for an admin to retry");
     expect(JSON.stringify(events)).not.toContain("stack trace");
     vi.unstubAllGlobals();
   });

@@ -38,7 +38,7 @@ export function PublicCatalogue() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-28 rounded-panel" />)}</div>
         </LoadingRegion>
       ) : tools.length === 0 ? (
-        <EmptyState title="Nothing in this category yet" body="Be the first to list one." />
+        <EmptyState title={category ? "Nothing in this category yet" : "No tools listed yet"} body="Be the first to list one." />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {tools.map((t) => (

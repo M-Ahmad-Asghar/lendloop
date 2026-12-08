@@ -15,4 +15,4 @@ Use an **allowlist CSP** set in `next.config.ts`:
 `'unsafe-inline'` weakens XSS protection, so we lean on the other layers: React escapes all output, user text is never rendered as HTML (no `dangerouslySetInnerHTML`), inputs are length-limited and validated server-side, and scripts can only load from our origin and Clerk.
 
 ## Alternative
-Nonce CSP in `proxy.ts` with `'strict-dynamic'`: stronger, but forces dynamic rendering of every route and must be tested deployed with Clerk. It's the first item in PRODUCTION.md if the threat model grows.
+Nonce CSP in `proxy.ts` with `'strict-dynamic'`: stronger, but forces dynamic rendering of every route and must be tested deployed with Clerk. It's the first "Should do" item in PRODUCTION.md if the threat model grows.

@@ -5,22 +5,34 @@ services:
     image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-latest}
     restart: unless-stopped
     ports:
-      - "5678:5678"
-    env_file: .env
+      - "127.0.0.1:5678:5678"              # local only; put a TLS proxy in front to expose it
+    # No env_file: only the variables listed here reach the container, so Code
+    # nodes (which may read env, see below) can't see N8N_ENCRYPTION_KEY.
     environment:
       - GENERIC_TIMEZONE=UTC
       - TZ=UTC
-      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY in n8n/.env}
+      - N8N_ENCRYPTION_KEY_FILE=/run/secrets/n8n_encryption_key
       - N8N_SECURE_COOKIE=false            # local http only; remove behind HTTPS
       - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678/}
-      # The Code nodes need Node's crypto module (HMAC) and read LENDLOOP_* config from env.
+      # The Code nodes need Node's crypto module (HMAC) and read the LENDLOOP_* values
+      # below from env. Self-hosted only; on n8n Cloud they come from Variables ($vars).
       - NODE_FUNCTION_ALLOW_BUILTIN=crypto
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
-      - N8N_RUNNERS_ENABLED=true
+      - LENDLOOP_OUTBOUND_SECRET=${LENDLOOP_OUTBOUND_SECRET:-}
+      - LENDLOOP_OUTBOUND_SECRET_PREVIOUS=${LENDLOOP_OUTBOUND_SECRET_PREVIOUS:-}
+      - LENDLOOP_INBOUND_SECRET=${LENDLOOP_INBOUND_SECRET:-}
+      - LENDLOOP_CONVEX_SITE_URL=${LENDLOOP_CONVEX_SITE_URL:-}
+      - LENDLOOP_EMAIL_FROM=${LENDLOOP_EMAIL_FROM:-}
+      - LENDLOOP_ALERT_WEBHOOK_URL=${LENDLOOP_ALERT_WEBHOOK_URL:-}
       - EXECUTIONS_DATA_PRUNE=true
       - EXECUTIONS_DATA_MAX_AGE=168        # keep 7 days of execution logs
+    secrets:
+      - n8n_encryption_key
     volumes:
       - n8n_data:/home/node/.n8n
       - ./workflows:/workflows:ro          # for `n8n import:workflow --separate --input=/workflows`
+secrets:
+  n8n_encryption_key:
+    environment: N8N_ENCRYPTION_KEY       # from n8n/.env; mounted as a file, never an env var
 volumes:
   n8n_data:

@@ -12,6 +12,7 @@ import type * as admin from "../admin.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as inbound from "../inbound.js";
+import type * as lib_admins from "../lib/admins.js";
 import type * as lib_availability from "../lib/availability.js";
 import type * as lib_dates from "../lib/dates.js";
 import type * as lib_errors from "../lib/errors.js";
@@ -39,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   http: typeof http;
   inbound: typeof inbound;
+  "lib/admins": typeof lib_admins;
   "lib/availability": typeof lib_availability;
   "lib/dates": typeof lib_dates;
   "lib/errors": typeof lib_errors;

@@ -134,6 +134,8 @@ async function workflowError(ctx: Ctx, body: unknown) {
   return { status: 200 as const, result: "recorded" };
 }
 
+const MAX_REMINDERS_PER_RUN = 200;
+
 /** Minimal fields only: what a reminder needs, nothing more. */
 export const overdueLoans = internalQuery({
   // "today" is an argument, computed by the HTTP action: a query that read the clock
@@ -141,12 +143,14 @@ export const overdueLoans = internalQuery({
   args: { today: v.string() },
   handler: async (ctx, { today }) => {
     if (!isIsoDate(today)) throw new Error("today must be YYYY-MM-DD");
-    const overdue = await ctx.db
+    const overdue = ctx.db
       .query("loans")
-      .withIndex("by_status_endDate", (q) => q.eq("status", "approved").lt("endDate", today))
-      .take(200);
+      .withIndex("by_status_endDate", (q) => q.eq("status", "approved").lt("endDate", today));
     const out = [];
-    for (const loan of overdue) {
+    // Cap the batch AFTER skipping loans already reminded today, so a re-run
+    // reaches loan 201+ instead of re-reading the same first 200.
+    for await (const loan of overdue) {
+      if (out.length >= MAX_REMINDERS_PER_RUN) break;
       const already = await ctx.db
         .query("reminders")
         .withIndex("by_key", (q) => q.eq("idempotencyKey", `reminder:${loan._id}:${today}:email`))

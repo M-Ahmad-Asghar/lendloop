@@ -83,7 +83,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Mock channel by default. Each item -> one reminder.\nreturn $input.all().map(({ json: l }) => {\n  const text = `Hi ${l.borrower.firstName}, the ${l.toolName} was due back ${l.endDate} (${l.daysOverdue} day${l.daysOverdue === 1 ? '' : 's'} ago). Please return it when you can.`;\n  console.log(JSON.stringify({ lendloop: 'reminder', channel: 'log', to: l.borrower.email, text }));\n  return { json: { loanId: l.loanId, idempotencyKey: l.idempotencyKey, status: 'sent' } };\n});",
+        "jsCode": "// Mock channel by default. Each item -> one reminder.\nreturn $input.all().map(({ json: l }) => {\n  const text = `Hi ${l.borrower.firstName}, the ${l.toolName} was due back ${l.endDate} (${l.daysOverdue} day${l.daysOverdue === 1 ? '' : 's'} ago). Please return it when you can.`;\n  const mask = (e) => String(e || '').replace(/^(.).*@/, '$1***@'); // no full addresses in logs\n  console.log(JSON.stringify({ lendloop: 'reminder', channel: 'log', to: mask(l.borrower.email), text }));\n  return { json: { loanId: l.loanId, idempotencyKey: l.idempotencyKey, status: 'sent' } };\n});",
         "mode": "runOnceForAllItems"
       },
       "id": "480948cb-51ef-545e-9ba8-b4e888a4f855",
@@ -219,7 +219,8 @@
     "executionOrder": "v1",
     "timezone": "UTC",
     "saveManualExecutions": true,
-    "errorWorkflow": "REPLACE_WITH_ERROR_HANDLER_ID"
+    "errorWorkflow": "REPLACE_WITH_ERROR_HANDLER_ID",
+    "saveDataErrorExecution": "all"
   },
   "pinData": {},
   "active": false,

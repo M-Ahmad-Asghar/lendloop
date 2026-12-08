@@ -115,7 +115,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Default channel = logged mock (works with zero setup). To send real email, enable the\n// disabled \"Send email (optional)\" node and add SMTP credentials in n8n (never in this file).\nconst m = $input.first().json;\nconsole.log(JSON.stringify({ lendloop: 'notification', channel: 'log', to: m.to, subject: m.subject, text: m.text }));\nreturn [{ json: { eventId: m.eventId, status: 'sent', channel: 'log' } }];"
+        "jsCode": "// Default channel = logged mock (works with zero setup). For real email, put the\n// \"Send email (optional)\" node (SMTP credential in n8n, never in this file) between\n// \"Build message\" and this node, and change channel to 'email' below.\n// Read the message from \"Build message\", so this works with or without the email node in between.\nconst m = $('Build message').first().json;\nconst mask = (e) => String(e || '').replace(/^(.).*@/, '$1***@'); // no full addresses in logs\nconsole.log(JSON.stringify({ lendloop: 'notification', channel: 'log', to: mask(m.to), subject: m.subject, text: m.text }));\nreturn [{ json: { eventId: m.eventId, status: 'sent', channel: 'log' } }];"
       },
       "id": "7002e946-514f-56aa-b3b1-2d296950d710",
       "name": "Send notification (mock log)",
@@ -143,7 +143,9 @@
         1200,
         380
       ],
-      "disabled": true
+      "disabled": true,
+      "notes": "Not connected by default. To send real email: add an SMTP credential, enable this node and wire Build message -> Send email -> Send notification (mock log). Send email's failure then fails the run and reaches the error workflow.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -276,7 +278,8 @@
     "executionOrder": "v1",
     "timezone": "UTC",
     "saveManualExecutions": true,
-    "errorWorkflow": "REPLACE_WITH_ERROR_HANDLER_ID"
+    "errorWorkflow": "REPLACE_WITH_ERROR_HANDLER_ID",
+    "saveDataErrorExecution": "all"
   },
   "pinData": {},
   "active": false,
